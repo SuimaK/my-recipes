@@ -80,10 +80,13 @@ test('обновление версии не удаляет кэш библио�
   const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   const version = Number(/const VERSION = (\d+);/.exec(source)[1]);
   server.overrides.set('/sw.js', source.replace(/const VERSION = \d+;/, `const VERSION = ${version + 1};`));
+  // Новая версия активируется сама и перезагружает страницу, чтобы сразу показать новые файлы и значок.
+  const reloaded = page.waitForEvent('load');
   await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;
     await registration.update();
   });
+  await reloaded;
   await waitUntil(page, v => caches.keys().then(keys => keys.some(key => key.endsWith('-v' + v))), version + 1);
   await waitUntil(page, v => caches.keys().then(keys => !keys.some(key => key.endsWith('-v' + v))), version);
   const afterUpdate = await page.evaluate(() => caches.keys());
@@ -92,6 +95,29 @@ test('обновление версии не удаляет кэш библио�
   assert.ok(vendor, 'кэш vendor создан: ' + before.join(', '));
   assert.ok(afterUpdate.includes(vendor), 'кэш vendor сохранился: ' + afterUpdate.join(', '));
   assert.ok(await page.evaluate(name => caches.open(name).then(c => c.match('./vendor/ocr/tesseract.min.js')).then(Boolean), vendor));
+  await page.context().close();
+});
+
+test('новая версия не перезагружает открытый редактор, а ждёт выхода из него', async () => {
+  const page = await freshPage();
+  await waitForServiceWorker(page);
+  await page.waitForFunction(() => !document.getElementById('add-trigger').disabled);
+  await page.click('#add-trigger');
+  await page.click('#add');
+  await page.fill('[name=title]', 'Несохранённый');
+  const source = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const version = Number(/const VERSION = (\d+);/.exec(source)[1]);
+  server.overrides.set('/sw.js', source.replace(/const VERSION = \d+;/, `const VERSION = ${version + 2};`));
+  await page.evaluate(() => { window.marker = 1; return navigator.serviceWorker.ready.then(r => r.update()); });
+  await waitUntil(page, v => caches.keys().then(keys => keys.some(key => key.endsWith('-v' + v))), version + 2);
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.marker), 1, 'страница не перезагрузилась');
+  assert.equal(await page.inputValue('[name=title]'), 'Несохранённый');
+  server.overrides.clear();
+  const reloaded = page.waitForEvent('load');
+  await page.evaluate(() => show('collection'));
+  await reloaded;
+  assert.equal(await page.evaluate(() => window.marker), undefined);
   await page.context().close();
 });
 

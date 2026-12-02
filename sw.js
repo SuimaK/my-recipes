@@ -1,6 +1,6 @@
 // Версия приложения. При каждом выпуске меняется только это число:
 // браузер увидит новый sw.js, заново скачает файлы приложения и удалит старый кэш.
-const VERSION = 30;
+const VERSION = 33;
 
 const cachePrefix = 'recipekeeper-' + self.registration.scope;
 const appCache = cachePrefix + '-v' + VERSION;
@@ -8,7 +8,8 @@ const appCache = cachePrefix + '-v' + VERSION;
 // приложения. Номер меняется, только когда обновляются сами файлы в vendor/.
 const vendorCache = cachePrefix + '-vendor-v1';
 const assets = ['./', './index.html', './app.js', './import.js', './pdf-import.js', './collection-import.js',
-  './menu.js', './backup.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+  './menu.js', './backup.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+  './icon-maskable-512.png', './apple-touch-icon.png', './favicon.ico', './icon-32.png'];
 
 self.addEventListener('install', event => {
   // cache: 'reload' — берём файлы с сервера, а не из HTTP-кэша браузера, чтобы не сохранить старую версию.

@@ -55,6 +55,9 @@ function message(value = '') {
   status.hidden = !value;
 }
 
+// Вызывается при смене экрана: перезагружает страницу, если ждёт новая версия.
+let updateReloadCheck = () => {};
+
 function show(id) {
   for (const view of ['collection', 'detail', 'editor', 'importer', 'menus', 'backups']) byId(view).hidden = view !== id;
   const mainView = id === 'collection' || id === 'menus' || id === 'backups';
@@ -65,6 +68,7 @@ function show(id) {
   byId('open-backups').setAttribute('aria-current', id === 'backups' ? 'page' : 'false');
   message();
   window.scrollTo(0, 0);
+  updateReloadCheck();
 }
 
 function element(tag, value) {
@@ -744,6 +748,18 @@ async function start() {
   } catch {
     message('Не удалось открыть хранилище рецептов. Открой приложение в Safari и проверь настройки хранения данных.');
     return;
+  }
+  if ('serviceWorker' in navigator) {
+    // Новая версия sw.js сама активируется (skipWaiting) и берёт страницу под контроль. Чтобы новая версия
+    // (и новый значок для экрана «Домой») появилась сразу, а не при следующем запуске, перезагружаем страницу,
+    // но только когда не открыт редактор или импорт, чтобы не потерять несохранённое.
+    let pendingReload = false;
+    const safeToReload = () => byId('editor').hidden && byId('importer').hidden;
+    const reloadIfSafe = () => { if (pendingReload && safeToReload()) location.reload(); };
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => { pendingReload = true; reloadIfSafe(); });
+      updateReloadCheck = reloadIfSafe;
+    }
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {
     message('Офлайн-режим пока недоступен. Перезагрузи приложение с интернетом.');

@@ -5,6 +5,7 @@ const menuAdd = byId('menu-add');
 const newMenu = byId('new-menu');
 let activeMenuId;
 let menuBusy = false;
+let pendingMenuRecipeId;
 
 const normalizedUnits = new Map([
   ...['кг','килограмм','килограмма','килограммов','kg'].map(unit => [unit, ['г', 1000]]),
@@ -78,12 +79,12 @@ async function renderMenus() {
   const available = new Map(recipes.map(recipe => [recipe.id, recipe]));
   const select = menuAdd.elements.recipe;
   const servings = menuAdd.elements.servings;
-  const previousRecipeId = +select.value;
+  const previousRecipeId = pendingMenuRecipeId ?? +select.value;
   select.replaceChildren(...recipes.map(recipe => option(recipe.id, recipe.title)));
   if (available.has(previousRecipeId)) select.value = previousRecipeId;
   if (!recipes.length) select.append(option('', 'Сначала добавь рецепт'));
   select.disabled = servings.disabled = menuAdd.querySelector('button').disabled = !recipes.length;
-  select.onchange = () => { servings.value = available.get(+select.value)?.servings ?? ''; };
+  select.onchange = () => { pendingMenuRecipeId = +select.value; servings.value = available.get(+select.value)?.servings ?? ''; };
   select.onchange();
   const dishes = byId('menu-dishes');
   dishes.replaceChildren();
@@ -115,7 +116,10 @@ async function renderMenus() {
       active.entries.splice(index, 1);
       return storeMenu(active);
     });
-    row.append(element('strong', available.get(entry.recipeId)?.title || 'Рецепт удалён'), label, remove);
+    const dish = element('button', available.get(entry.recipeId)?.title || 'Рецепт удалён');
+    dish.type = 'button'; dish.className = 'quiet menu-recipe-link'; dish.disabled = !available.has(entry.recipeId);
+    dish.onclick = () => viewRecipe(available.get(entry.recipeId), true);
+    row.append(dish, label, remove);
     dishes.append(row);
   }
   const shopping = shoppingItems(active.entries, available);
@@ -250,6 +254,7 @@ byId('open-menus').onclick = async event => {
 };
 
 async function openRecipeInMenu(recipe) {
+  pendingMenuRecipeId = recipe.id;
   try {
     await renderMenus();
     show('menus');

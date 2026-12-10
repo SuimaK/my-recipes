@@ -245,7 +245,7 @@ async function importFiles(files) {
       let found = [];
       if (kind === 'json') {
         const data = JSON.parse(await file.text());
-        if (data?.format === 'recipekeeper-backup-v1') {
+        if (['recipekeeper-backup-v1', 'recipekeeper-recipes-v1'].includes(data?.format)) {
           openBackupRestore(file, data);
           entry.state = 'ok';
           entry.text = 'Это резервная копия: открыл восстановление на вкладке «Копии»';

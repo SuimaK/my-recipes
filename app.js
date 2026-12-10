@@ -62,6 +62,7 @@ function show(id) {
   for (const view of ['collection', 'detail', 'editor', 'importer', 'menus', 'backups']) byId(view).hidden = view !== id;
   const mainView = id === 'collection' || id === 'menus' || id === 'backups';
   byId('tabbar').hidden = !mainView;
+  byId('integration-settings').hidden = !mainView;
   byId('app-title').textContent = id === 'backups' ? 'Резервные копии' : id === 'menus' ? 'Меню' : 'Мои рецепты';
   byId('open-recipes').setAttribute('aria-current', id === 'collection' ? 'page' : 'false');
   byId('open-menus').setAttribute('aria-current', id === 'menus' ? 'page' : 'false');
@@ -120,10 +121,16 @@ const makeThumbnail = photo => resizeImage(photo, thumbMaxSide, 0.8, false);
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('recipekeeper-stage-one', 2);
+    const request = indexedDB.open('recipekeeper-stage-one', 3);
     request.onupgradeneeded = event => {
       if (event.oldVersion < 1) request.result.createObjectStore('recipes', {keyPath: 'id', autoIncrement: true});
       if (event.oldVersion < 2) request.result.createObjectStore('menus', {keyPath: 'id', autoIncrement: true});
+      if (event.oldVersion < 3) {
+        const tags = request.result.createObjectStore('tags', {keyPath: 'id'});
+        request.result.createObjectStore('settings', {keyPath: 'id'});
+        for (const tag of seedTags) tags.add(tag);
+        // Additive and atomic: existing recipes, photos and menus are not rewritten.
+      }
     };
     request.onsuccess = () => {
       // Если другая вкладка обновляет базу, закрываем соединение, чтобы не блокировать её.
@@ -131,6 +138,7 @@ function openDatabase() {
       resolve(request.result);
     };
     request.onerror = () => reject(request.error);
+    request.onblocked = () => message('Закрой другие вкладки «Моих рецептов», чтобы завершить обновление хранилища.');
   });
 }
 
@@ -213,8 +221,9 @@ function inferCategory(recipe = {}) {
 
 function matchingRecipes(recipes, titleQuery, ingredientQuery) {
   return recipes.filter(recipe => {
+    if (!matchesMera(recipe)) return false;
     if (activeCategory === 'favorites' && !recipe.favorite) return false;
-    if (activeCategory === 'preparations' && !recipe.isPrep) return false;
+    if (activeCategory === 'preparations' && !recipeTagIds(recipe).includes('prep')) return false;
     if (activeCategory !== 'all' && activeCategory !== 'favorites' && activeCategory !== 'preparations'
         && inferCategory(recipe) !== activeCategory) return false;
     const normalizedTitle = (recipe.title || '').normalize('NFC').toLocaleLowerCase('ru').replace(/ё/g, 'е');
@@ -316,9 +325,14 @@ function recipeTile(recipe) {
     prep.className = 'prep-label';
     content.append(prep);
   }
+  content.append(recipeMeraBadges(recipe));
   button.append(media, content);
   button.onclick = () => viewRecipe(recipe);
-  tile.append(button, favoriteButton(recipe, true));
+  const menuButton = element('button', '＋ В меню');
+  menuButton.type = 'button'; menuButton.className = 'tile-menu';
+  menuButton.setAttribute('aria-label', 'Добавить в меню: ' + recipe.title);
+  menuButton.onclick = () => openRecipeInMenu(recipe);
+  tile.append(button, favoriteButton(recipe, true), recipeSelectionControl(recipe), menuButton);
   return tile;
 }
 
@@ -354,9 +368,8 @@ function renderRecipeList() {
     const tile = recipeTiles.get(recipe.id);
     if (tile) tile.hidden = !visible.has(recipe);
   }
-  const filtering = titleQuery.length || ingredientQuery.length || activeCategory !== 'all';
-  byId('recipe-search-status').textContent = filtering && visible.size
-    ? 'Рецептов найдено — ' + visible.size : '';
+  const filtering = titleQuery.length || ingredientQuery.length || activeCategory !== 'all' || meraFilters.tags.size || meraFilters.resource || meraFilters.minutes || meraFilters.favorites || meraFilters.untagged;
+  byId('recipe-search-status').textContent = 'Рецептов найдено — ' + visible.size;
   const empty = byId('recipes-empty');
   empty.hidden = visible.size > 0;
   empty.textContent = filtering ? 'Рецептов по выбранным условиям пока нет.'
@@ -494,7 +507,10 @@ function commentsPanel(recipe) {
   return section;
 }
 
-function viewRecipe(recipe) {
+let detailReturnToMenu = false;
+function viewRecipe(recipe, fromMenu = false) {
+  detailReturnToMenu = fromMenu;
+  byId('back').textContent = fromMenu ? '← Вернуться в меню' : '← Все рецепты';
   current = recipe;
   const card = byId('card');
   card.replaceChildren();
@@ -526,7 +542,7 @@ function viewRecipe(recipe) {
   }
   hero.append(favoriteButton(recipe));
   card.append(hero);
-  card.append(element('h2', recipe.title));
+  card.append(element('h2', recipe.title), recipeMeraBadges(recipe, true));
   const badges = element('div');
   badges.className = 'recipe-badges';
   const category = element('span', categoryLabels[inferCategory(recipe)]);
@@ -627,6 +643,7 @@ function ingredientRow(ingredient = {}) {
 
 let draftPhoto;
 function editRecipe(recipe, imported = false, sourceText = '') {
+  if (!recipe || imported) detailReturnToMenu = false;
   current = imported ? undefined : recipe;
   draftPhoto = imported ? recipe.photo : undefined;
   byId('import-note').hidden = !imported;
@@ -642,6 +659,7 @@ function editRecipe(recipe, imported = false, sourceText = '') {
   fields.category.value = recipe ? inferCategory(recipe) : 'other';
   fields.difficulty.value = recipe?.difficulty || '';
   fields.isPrep.checked = Boolean(recipe?.isPrep);
+  editMeraRecipe(recipe);
   byId('ingredients').replaceChildren();
   if (recipe?.ingredients.length) recipe.ingredients.forEach(ingredientRow);
   else ingredientRow();
@@ -679,6 +697,9 @@ async function saveRecipe(event) {
     message();
   }
   const recipe = {
+    ...current,
+    tagIds: [...tagDraft],
+    resourceLevel: fields.resourceLevel.value || null,
     title,
     category: fields.category.value,
     difficulty: fields.difficulty.value,
@@ -698,7 +719,7 @@ async function saveRecipe(event) {
   }
   try {
     recipe.id = await transact('readwrite', store => store.put(recipe));
-    viewRecipe(recipe);
+    viewRecipe(recipe, detailReturnToMenu);
   } catch {
     message('Не удалось сохранить рецепт. Проверь, есть ли свободное место на устройстве, и попробуй ещё раз.');
   } finally {
@@ -721,8 +742,10 @@ photoDialog.onclick = event => { if (event.target === photoDialog) photoDialog.c
 byId('add').onclick = () => { addDialog.close(); editRecipe(); };
 byId('open-recipes').onclick = returnToList;
 byId('edit').onclick = () => editRecipe(current);
-byId('back').onclick = returnToList;
-byId('cancel').onclick = () => current ? viewRecipe(current) : show('collection');
+byId('back').onclick = async () => {
+  if (detailReturnToMenu) { await renderMenus(); show('menus'); } else await returnToList();
+};
+byId('cancel').onclick = () => current ? viewRecipe(current, detailReturnToMenu) : show('collection');
 byId('add-ingredient').onclick = () => ingredientRow();
 byId('remove').onclick = async () => {
   if (!confirm('Удалить этот рецепт?')) return;
@@ -741,7 +764,9 @@ form.onsubmit = saveRecipe;
 
 async function start() {
   try {
+    initMeraUI();
     database = await openDatabase();
+    await loadMeraMetadata();
     await listRecipes();
     byId('add').disabled = false;
     byId('add-trigger').disabled = false;
@@ -766,6 +791,6 @@ async function start() {
   });
 }
 
-start();
+window.addEventListener('DOMContentLoaded', start);
 
 byId('open-backups').onclick = () => { if (database) show('backups'); };

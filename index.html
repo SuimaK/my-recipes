@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Версия файлов задаётся одним числом VERSION в sw.js; ?v= здесь не нужны. -->
 <link rel="stylesheet" href="style.css">
+<script defer src="mera.js"></script>
 <script defer src="app.js"></script>
 <script defer src="import.js"></script>
 <script defer src="menu.js"></script>
@@ -35,6 +36,23 @@
 <input id="ingredient-search" type="search" placeholder="Например, творог" autocomplete="off" disabled>
 </label>
 <nav id="category-filters" class="category-filters" aria-label="Разделы рецептов"></nav>
+<details id="mera-collections" class="mera-panel"><summary>Подборки</summary>
+<p>Выбирай блюда по составу и доступным силам. Все отметки — по твоему выбору.</p>
+<div id="mera-quick" class="mera-chips"></div>
+<div class="columns"><label>Уровень ресурса<select id="filter-resource"><option value="">Любой ресурс</option></select></label>
+<label>Время до, мин<input id="filter-minutes" type="number" min="1" step="1" inputmode="numeric"></label></div>
+<label class="mera-check"><input id="filter-favorite" type="checkbox"> Только избранное</label>
+<details><summary>Все теги</summary><p>Между группами — И, внутри одной группы — ИЛИ.</p><div id="mera-filter-tags"></div></details>
+<details id="tag-manager"><summary>Управление тегами</summary><div id="tag-manager-list"></div></details>
+</details>
+<p id="mera-active" role="status"></p>
+<div class="actions"><button id="reset-filters" class="quiet" type="button">Сбросить фильтры</button>
+<button id="select-recipes" class="quiet" type="button" aria-pressed="false">Выбрать рецепты</button></div>
+<div id="bulk-panel" class="mera-panel" hidden><p id="bulk-count"></p>
+<label>Тег<select id="bulk-tag"></select></label>
+<label>Действие<select id="bulk-action"><option value="add">Добавить тег</option><option value="remove">Снять тег</option></select></label>
+<label>Ресурс<select id="bulk-resource"><option value="keep">Не менять ресурс</option><option value="">Очистить ресурс</option></select></label>
+<div class="actions"><button id="bulk-save" type="button">Применить к выбранным</button><button id="bulk-cancel" type="button" class="quiet">Отмена выбора</button></div></div>
 <p id="recipe-search-status" role="status"></p>
 <div id="recipes"></div>
 
@@ -55,6 +73,12 @@
 <label>Сложность<select name="difficulty"></select></label>
 </div>
 <label class="toggle-field"><input name="isPrep" type="checkbox"><span><strong>Заготовка</strong><small>Можно приготовить заранее или заморозить</small></span></label>
+<details class="mera-panel"><summary>Подборки и теги</summary>
+<p>Уровень ресурса — сколько усилий нужно тебе, независимо от времени и сложности.</p>
+<label>Уровень ресурса<select name="resourceLevel" id="editor-resource"><option value="">Не задан</option></select></label>
+<label>Поиск тегов<input id="tag-search" type="search"></label><div id="editor-tags"></div>
+<label>Новый личный тег<input id="new-tag-label" maxlength="80"></label><button id="create-tag" type="button" class="quiet">Создать тег</button>
+</details>
 <label>Фото <input name="photo" type="file" accept="image/*"></label>
 <label id="clear-photo" hidden><input type="checkbox" name="clearPhoto"> Удалить сохранённое фото</label>
 <div class="columns">
@@ -115,7 +139,13 @@
 <button id="delete-menu" class="quiet danger" type="button">Удалить меню</button>
 </div>
 </section>
-<section id="backups" hidden><div class="backup-panel"><p>Сохрани копию в «Файлы» или iCloud Drive. Она включает фото, заметки, избранное и меню.</p><button id="export-backup" type="button">Скачать базу рецептов</button><a href="https://github.com/SuimaK/my-recipes/archive/refs/heads/main.zip">Скачать приложение ZIP</a><label>Восстановить базу<input id="restore-file" type="file" accept=".json,application/json"></label><p id="restore-info"></p><button id="restore-backup" type="button" disabled>Добавить из копии</button><p>Восстановление добавляет рецепты и меню, не удаляя существующие. Рецепты и меню, которые уже есть в книге, повторно не добавляются.</p></div></section>
+<section id="backups" hidden><div class="backup-panel"><p>Сохрани копию в «Файлы» или iCloud Drive. Она включает фото, заметки, избранное и меню.</p><button id="export-recipes" type="button">Скачать только рецепты</button><button id="export-backup" type="button">Скачать базу рецептов</button><a href="https://github.com/SuimaK/my-recipes/archive/refs/heads/main.zip">Скачать приложение ZIP</a><label>Восстановить базу<input id="restore-file" type="file" accept=".json,application/json"></label><p id="restore-info"></p><div id="restore-conflicts"></div><button id="restore-cancel" type="button" class="quiet">Отмена восстановления</button><button id="restore-backup" type="button" disabled>Добавить из копии</button><p>Восстановление добавляет рецепты и меню, не удаляя существующие. Рецепты и меню, которые уже есть в книге, повторно не добавляются.</p></div></section>
+<details class="mera-panel" id="integration-settings"><summary>Связь с «Мерой»</summary>
+<form id="mera-settings"><p>Необязательная ссылка на программу. Рецепты остаются в этом приложении.</p>
+<label>Адрес «Меры»<input id="mera-url" type="url" placeholder="https://…"></label>
+<div class="actions"><button type="button" id="mera-suggest" class="quiet">Подставить адрес «Меры»</button><button type="submit">Сохранить ссылку</button></div>
+<p>Чтобы отключить связь, очисти поле и сохрани. Параметры адреса не передаются.</p></form>
+<a id="mera-open" class="mera-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Открыть «Меру» ↗</a></details>
 </main>
 <nav id="tabbar" class="tabbar" aria-label="Основные разделы">
 <button id="open-recipes" class="tabbar-item" type="button" aria-current="page"><span aria-hidden="true">▦</span>Рецепты</button>

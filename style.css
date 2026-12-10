@@ -136,3 +136,23 @@ select{font:inherit;font-size:16px;display:block;width:100%;min-height:44px;bord
 .drop-overlay{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgb(44 84 61 / .16);font-weight:600;pointer-events:none}
 .drop-overlay:not([hidden]){outline:3px dashed var(--green);outline-offset:-14px}
 .ocr-raw{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Optional Mera collections; original photo grid and palette remain intact. */
+.mera-panel{border:1px solid var(--line);border-radius:16px;padding:14px;margin:16px 0;background:var(--card)}
+.mera-panel summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;font-weight:650}
+.mera-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mera-chip{background:var(--green-soft);color:var(--green);border:1px solid transparent;font-size:.85rem;min-height:44px}
+.mera-chip[aria-pressed=true]{border-color:var(--green);background:var(--green);color:white}
+.mera-check{display:flex;align-items:center;gap:10px;min-height:44px}
+.mera-check input,.recipe-select input{width:22px;height:22px;accent-color:var(--green)}
+.tile-content .mera-chips{gap:4px;margin:5px 0 0}.tile-content .mera-chips small{font-size:.68rem;line-height:1.2;background:#ffffff25;padding:3px 5px;border-radius:6px}
+.recipe-select{position:absolute;z-index:3;top:8px;left:8px;display:flex;align-items:center;gap:5px;min-height:44px;padding:4px 8px;background:var(--card);border-radius:12px;color:var(--ink)}
+#bulk-panel{display:grid;gap:10px}.tag-manager-row{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding:10px 0}.tag-manager-row>span{width:100%}
+#mera-active{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}.mera-link{display:inline-flex;align-items:center;min-height:44px;padding:8px;color:var(--green)}
+.menu-recipe-link{text-align:left;overflow-wrap:anywhere}.restore-conflict{padding:10px 0;border-bottom:1px solid var(--line)}
+@media(max-width:360px){.recipe-select{font-size:0}.recipe-select input{font-size:16px}.tile-content strong{font-size:1rem}}
+
+.tile{aspect-ratio:auto}.tile-open{height:auto;aspect-ratio:3/4;flex:1;min-height:240px}
+.tile-menu{min-height:44px;flex-shrink:0;border-radius:0;background:var(--green-soft);color:var(--green);font-size:.85rem}
+.favorite-button{width:44px;height:44px;min-height:44px}
+.restore-conflict details section{border-top:1px solid var(--line);margin:12px 0}.restore-photo{display:block;max-width:100%;max-height:240px;object-fit:contain}

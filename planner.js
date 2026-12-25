@@ -4,7 +4,7 @@
   const labels={breakfast:'Завтрак',lunch:'Обед',dinner:'Ужин',snack:'Перекус',uncategorized:'Без категории'};
   const categories=['','Белковая основа','Гарнир','Овощи','Хлеб / основа','Соус','Добавка','Другое'];
   const formats=['','Горячее','Салат','Сэндвич','Ролл','Боул','Перекус','Другое'];
-  let baseline, state, recipes=[], start=P.monday(P.date()), length=7, collapsed=new Set(), busy=false;
+  let baseline, state, recipes=[], start=P.date(), length=7, collapsed=new Set(), busy=false;
   const node=(tag,text)=>element(tag,text);
   function notice(text) {
     message(text);
@@ -99,8 +99,8 @@
     intro.append(node('h2','План питания'),button('Компоненты',library));
     const nav=node('div');nav.className='planner-toolbar';
     const period=select('Период',[['7','7 дней'],['14','14 дней']],String(length));period.el.onchange=()=>{length=+period.el.value;render();};
-    const jump=input('Перейти к дате',start,'date');jump.el.onchange=()=>{if(P.validDate(jump.el.value)){start=P.monday(jump.el.value);render();}};
-    nav.append(button('←',()=>{start=P.shift(start,-length);render();}),node('strong',P.parse(start).toLocaleDateString('ru-RU')+' — '+P.parse(P.shift(start,length-1)).toLocaleDateString('ru-RU')),button('→',()=>{start=P.shift(start,length);render();}),period.box,button('Сегодня',()=>{start=P.monday(P.date());collapsed.delete(P.date());render();byId('day-'+P.date())?.scrollIntoView({block:'center'});}),jump.box);
+    const jump=input('Начало периода',start,'date');jump.el.onchange=()=>{if(P.validDate(jump.el.value)){start=jump.el.value;render();}};
+    nav.append(button('←',()=>{start=P.shift(start,-length);render();}),node('strong',P.parse(start).toLocaleDateString('ru-RU')+' — '+P.parse(P.shift(start,length-1)).toLocaleDateString('ru-RU')),button('→',()=>{start=P.shift(start,length);render();}),period.box,button('Сегодня',()=>{start=P.date();collapsed.delete(P.date());render();byId('day-'+P.date())?.scrollIntoView({block:'center'});}),jump.box);
     root.append(intro,nav);const grid=node('div');grid.className='planner-grid';root.append(grid);
     for(let i=0;i<length;i++) {
       const date=P.shift(start,i),day=state.days.find(x=>x.date===date) || P.day(date),card=node('article');card.className='planner-day'+(date===P.date()?' is-today':'');card.id='day-'+date;

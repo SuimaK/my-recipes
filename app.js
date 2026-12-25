@@ -743,7 +743,7 @@ byId('add').onclick = () => { addDialog.close(); editRecipe(); };
 byId('open-recipes').onclick = returnToList;
 byId('edit').onclick = () => editRecipe(current);
 byId('back').onclick = async () => {
-  if (detailReturnToMenu) { await renderMenus(); show('menus'); } else await returnToList();
+  if (detailReturnToMenu) { await renderMenus(); await openPlanner(); show('menus'); } else await returnToList();
 };
 byId('cancel').onclick = () => current ? viewRecipe(current, detailReturnToMenu) : show('collection');
 byId('add-ingredient').onclick = () => ingredientRow();
@@ -779,7 +779,7 @@ async function start() {
     // (и новый значок для экрана «Домой») появилась сразу, а не при следующем запуске, перезагружаем страницу,
     // но только когда не открыт редактор или импорт, чтобы не потерять несохранённое.
     let pendingReload = false;
-    const safeToReload = () => byId('editor').hidden && byId('importer').hidden;
+    const safeToReload = () => byId('editor').hidden && byId('importer').hidden && !document.querySelector('.planner-dialog[open]');
     const reloadIfSafe = () => { if (pendingReload && safeToReload()) location.reload(); };
     if (navigator.serviceWorker.controller) {
       navigator.serviceWorker.addEventListener('controllerchange', () => { pendingReload = true; reloadIfSafe(); });

@@ -156,3 +156,33 @@ select{font:inherit;font-size:16px;display:block;width:100%;min-height:44px;bord
 .tile-menu{min-height:44px;flex-shrink:0;border-radius:0;background:var(--green-soft);color:var(--green);font-size:.85rem}
 .favorite-button{width:44px;height:44px;min-height:44px}
 .restore-conflict details section{border-top:1px solid var(--line);margin:12px 0}.restore-photo{display:block;max-width:100%;max-height:240px;object-fit:contain}
+
+
+/* Calendar planner: vertical days on phones, week columns on wide screens. */
+.planner-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; margin:1rem 0; }
+.planner-toolbar h2 { margin:0; flex:1; }
+.planner-toolbar label { max-width:200px; }
+.planner-grid { display:grid; grid-template-columns:1fr; gap:1rem; }
+.planner-day { border:1px solid var(--line, #dedbd5); border-radius:18px; padding:.8rem; background:var(--card, #fff); min-width:0; }
+.planner-day.is-today { border:2px solid var(--accent, #637950); }
+.planner-day h3 { margin:0 0 .6rem; }
+.planner-day h3 button { width:100%; text-align:left; }
+.planner-meal { border-top:1px solid #e5e1da; margin-top:.7rem; padding-top:.7rem; }
+.planner-meal-heading { display:flex; align-items:center; justify-content:space-between; gap:.3rem; }
+.planner-meal > label { font-size:.75rem; margin:.4rem 0; }
+.planner-meal input[type=time] { padding:.25rem; }
+.planner-entry { background:#f5f3ee; border-radius:10px; padding:.5rem; margin:.5rem 0; overflow-wrap:anywhere; }
+.planner-entry small { display:block; white-space:pre-wrap; }
+.planner-entry button { text-align:left; }
+.planner-entry details button, .component-card button { margin:.2rem; }
+.planner-entry summary { font-size:.8rem; cursor:pointer; }
+.planner-dialog { width:min(620px,calc(100vw - 24px)); max-height:90dvh; overflow:auto; border:1px solid #d8d4ca; border-radius:20px; padding:1.2rem; color:inherit; background:#fffdfa; }
+.planner-dialog::backdrop { background:#211e1a70; }
+.planner-dialog label { display:block; margin:.7rem 0; }
+.planner-dialog input:not([type=checkbox]), .planner-dialog select { width:100%; box-sizing:border-box; }
+.planner-dialog button { margin:.25rem; }
+.planner-dialog button[aria-pressed=true] { background:#435b3c; color:white; }
+.component-card { border-bottom:1px solid #dedbd5; padding:.6rem 0; }
+#legacy-menus { margin:2rem 0; }
+@media(min-width:760px) { .planner-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(min-width:1200px) { body:has(#menus:not([hidden])) main { max-width:1800px; } .planner-grid { grid-template-columns:repeat(7,minmax(0,1fr)); } .planner-day { padding:.5rem; } .planner-day button { font-size:.8rem; padding:.45rem; } }

@@ -199,6 +199,7 @@ test('меню: отметка «куплено» сохраняется при 
     await transact('readwrite', s => s.add({ name: 'Неделя', entries: [{ recipeId: id, servings: 2 }] }), 'menus');
   });
   await page.click('#open-menus');
+  await page.locator('#legacy-menus > summary').click();
   await page.locator('#shopping-list label', { hasText: 'Мука' }).locator('input').check();
   await page.waitForFunction(() => /Куплено 1 из 2/.test(document.getElementById('shopping-progress').textContent));
   await page.fill('.menu-dish input', '4');

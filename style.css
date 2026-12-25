@@ -169,8 +169,6 @@ select{font:inherit;font-size:16px;display:block;width:100%;min-height:44px;bord
 .planner-day h3 button { width:100%; text-align:left; }
 .planner-meal { border-top:1px solid #e5e1da; margin-top:.7rem; padding-top:.7rem; }
 .planner-meal-heading { display:flex; align-items:center; justify-content:space-between; gap:.3rem; }
-.planner-meal > label { font-size:.75rem; margin:.4rem 0; }
-.planner-meal input[type=time] { padding:.25rem; }
 .planner-entry { background:#f5f3ee; border-radius:10px; padding:.5rem; margin:.5rem 0; overflow-wrap:anywhere; }
 .planner-entry small { display:block; white-space:pre-wrap; }
 .planner-entry button { text-align:left; }

@@ -116,7 +116,6 @@
         for(const meal of day.meals) {
           const block=node('section');block.className='planner-meal';const header=node('div');header.className='planner-meal-heading';
           header.append(node('strong',labels[meal.type]),button('+',()=>editor(date,meal.id,null,{},meal.type)));header.lastChild.setAttribute('aria-label','Добавить: '+labels[meal.type]+' '+date);block.append(header);
-          const time=input('Время',meal.time || '','time');time.el.onchange=()=>save(()=>{const m=getDay(date).meals.find(x=>x.id===meal.id) || targetMeal(getDay(date),meal.type);m.time=time.el.value;});const timing=node('details');timing.append(node('summary',meal.time || 'Указать время'),time.box);block.append(timing);
           for(const entry of meal.entries){const row=node('div');row.className='planner-entry';row.append(button(entry.name,()=>editor(date,meal.id,entry)),node('small',[entry.format,entry.quantity,entry.comment,...(entry.components || []).map(c=>c.name)].filter(Boolean).join(' · ')));
             const actions=node('details');actions.append(node('summary','Действия'));
             const recipe=recipes.find(r=>r.id===entry.recipeId);if(recipe)actions.append(button('Открыть рецепт',()=>viewRecipe(recipe,true)));

@@ -96,7 +96,7 @@ test('массовое изменение: отмена, подтвержден�
 test('рецепт из меню открывается и возвращается в то же меню; порции не меняют рецепт',async t=>{
   const p=await fresh(t);await seed(p,[recipe(12,'Блины',{ingredients:[{name:'Яйца',amount:'3',unit:'шт'},{name:'Мука',amount:'101',unit:'г'}]})]);
   await p.evaluate(async()=>{for(const id of [1,2]) await transact('readwrite',s=>s.put({id,name:'Меню '+id,entries:[{recipeId:12,servings:3}]}),'menus');activeMenuId=1;});
-  await p.click('#open-menus');await p.click('.menu-recipe-link');await p.waitForSelector('#detail:not([hidden])');await p.click('#back');assert.equal(await p.inputValue('#menu-choice'),'1');
+  await p.click('#open-menus');await p.locator('#legacy-menus > summary').click();await p.click('.menu-recipe-link');await p.waitForSelector('#detail:not([hidden])');await p.click('#back');assert.equal(await p.inputValue('#menu-choice'),'1');
   assert.match(await p.textContent('#shopping-list'),/Мука — 152 г/);assert.match(await p.textContent('#shopping-list'),/Яйца — 5 шт/);assert.equal((await stored(p))[0].ingredients[1].amount,'101');
 });
 test('только рецепты: теги и ресурс round-trip; нет меню; повторный импорт без дублей',async t=>{
@@ -143,12 +143,14 @@ test('офлайн: редактор тегов, ресурс, фильтры и
   await p.click('#mera-collections > summary');await p.locator('#mera-quick button').getByText('Низкий ресурс',{exact:true}).click();assert.deepEqual(await titles(p),['Салат']);assert.equal((await stored(p))[0].tagIds[0],'mera');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
 });
-test('из подборки в меню: выбранный рецепт сохраняется при создании первого меню',async t=>{
+test('из подборки в план: выбранный рецепт добавляется без создания списка меню',async t=>{
   const p=await fresh(t);await seed(p,[recipe(1,'Первый'),recipe(2,'Выбранный',{resourceLevel:'low'})]);await p.evaluate(()=>{meraFilters.resource='low';renderMeraFilters();renderRecipeList();});
   await p.getByRole('button',{name:'Добавить в меню: Выбранный',exact:true}).click();
-  await p.fill('#new-menu [name=name]','Новая неделя');await p.click('#new-menu button');await p.waitForSelector('#menu-panel:not([hidden])');
-  assert.equal(await p.inputValue('#menu-add [name=recipe]'),'2');await p.click('#menu-add button');await p.waitForSelector('.menu-recipe-link');
-  assert.equal(await p.evaluate(async()=>(await transact('readonly',s=>s.getAll(),'menus'))[0].entries[0].recipeId),2);
+  const dialog=p.locator('dialog.planner-dialog');
+  assert.equal(await dialog.getByRole('combobox',{name:'Рецепт',exact:true}).inputValue(),'2');
+  await dialog.getByRole('button',{name:'Добавить в меню',exact:true}).click();
+  await p.waitForSelector('dialog.planner-dialog',{state:'detached'});
+  assert.equal(await p.evaluate(async()=>(await transact('readonly',s=>s.get('meal-planner'),'settings')).days[0].meals.flatMap(m=>m.entries)[0].recipeId),2);
 });
 test('ошибка в конце транзакции восстановления откатывает новые рецепты',async t=>{
   const p=await fresh(t);await seed(p,[recipe(1,'Существующий')]);const result=await p.evaluate(async()=>{

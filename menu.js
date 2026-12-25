@@ -70,6 +70,12 @@ async function renderMenus() {
     transact('readonly', store => store.getAll(), 'menus'),
     transact('readonly', store => store.getAll())
   ]);
+  for (const menu of menus) {
+    if (menu.entries.some(e => !e.name)) {
+      menu.entries = menu.entries.map(e => ({...e, name: e.name || recipes.find(r => r.id === e.recipeId)?.title || 'Рецепт удалён'}));
+      await storeMenu(menu);
+    }
+  }
   const active = menus.find(menu => menu.id === activeMenuId) || menus.at(-1);
   activeMenuId = active?.id;
   byId('menu-panel').hidden = !active;
@@ -116,7 +122,7 @@ async function renderMenus() {
       active.entries.splice(index, 1);
       return storeMenu(active);
     });
-    const dish = element('button', available.get(entry.recipeId)?.title || 'Рецепт удалён');
+    const dish = element('button', entry.name || available.get(entry.recipeId)?.title || 'Рецепт удалён');
     dish.type = 'button'; dish.className = 'quiet menu-recipe-link'; dish.disabled = !available.has(entry.recipeId);
     dish.onclick = () => viewRecipe(available.get(entry.recipeId), true);
     row.append(dish, label, remove);
@@ -178,11 +184,12 @@ async function renderMenus() {
     const portions = servings.valueAsNumber;
     if (recipe && servings.checkValidity() && Number.isInteger(portions)) {
       changeMenu(() => {
-        active.entries.push({recipeId: recipe.id, servings: portions});
+        active.entries.push({recipeId: recipe.id, name: recipe.title, servings: portions});
         return storeMenu(active);
       });
     }
   };
+  byId('schedule-legacy').onclick = () => legacyInPlanner(active);
   byId('delete-menu').onclick = () => {
     if (confirm('Удалить это меню?')) changeMenu(() => transact('readwrite', store => store.delete(active.id), 'menus'));
   };
@@ -245,6 +252,7 @@ byId('open-menus').onclick = async event => {
   button.disabled = true;
   try {
     await renderMenus();
+    await openPlanner();
     show('menus');
   } catch {
     message('Не удалось открыть меню. Попробуй ещё раз.');
@@ -254,19 +262,10 @@ byId('open-menus').onclick = async event => {
 };
 
 async function openRecipeInMenu(recipe) {
-  pendingMenuRecipeId = recipe.id;
   try {
     await renderMenus();
+    await openPlanner();
     show('menus');
-    if (!activeMenuId) {
-      message('Сначала создай меню, затем выбери рецепт.');
-      return;
-    }
-    const select = menuAdd.elements.recipe;
-    select.value = String(recipe.id);
-    select.dispatchEvent(new Event('change'));
-    menuAdd.scrollIntoView({behavior: 'smooth', block: 'center'});
-  } catch {
-    message('Не удалось открыть меню. Попробуй ещё раз.');
-  }
+    await recipeInPlanner(recipe);
+  } catch { message('Не удалось открыть меню. Попробуй ещё раз.'); }
 }

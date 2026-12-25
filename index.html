@@ -17,6 +17,8 @@
 <script defer src="app.js"></script>
 <script defer src="import.js"></script>
 <script defer src="menu.js"></script>
+<script defer src="planner-model.js"></script>
+<script defer src="planner.js"></script>
 <script defer src="pdf-import.js"></script>
 <script defer src="backup.js"></script>
 <script defer src="collection-import.js"></script>
@@ -113,7 +115,8 @@
 <section id="ocr-review" hidden><h3>Проверка распознанного текста</h3><p>Можно исправить текст или вставить результат «Скопировать текст» из приложения «Фото» iPhone. Сохрани заголовки «Ингредиенты» и «Приготовление».</p><label>Распознанный текст<textarea id="ocr-review-text" rows="16"></textarea></label><details><summary>Полный результат распознавания</summary><pre id="ocr-raw" class="ocr-raw"></pre></details><button id="ocr-create" type="button">Создать рецепт из текста</button></section>
 </section>
 <section id="menus" hidden>
-<p class="section-intro">Планируй блюда и получай общий список продуктов.</p>
+<div id="planner"></div>
+<details id="legacy-menus"><summary>Списки меню · без даты и категории</summary><p>Старые списки сохранены. Их можно добавить к выбранной дате и затем назначить приёмы пищи.</p>
 <form id="new-menu">
 <label>Название меню<input name="name" required maxlength="120" placeholder="Ужины на неделю"></label>
 <button type="submit">Создать меню</button>
@@ -136,8 +139,10 @@
 <ul id="shopping-list"></ul>
 <button id="copy-shopping" type="button" disabled>Скопировать список</button>
 </section>
+<button id="schedule-legacy" type="button">Добавить список к дате</button>
 <button id="delete-menu" class="quiet danger" type="button">Удалить меню</button>
 </div>
+</details>
 </section>
 <section id="backups" hidden><div class="backup-panel"><p>Сохрани копию в «Файлы» или iCloud Drive. Она включает фото, заметки, избранное и меню.</p><button id="export-recipes" type="button">Скачать только рецепты</button><button id="export-backup" type="button">Скачать базу рецептов</button><a href="https://github.com/SuimaK/my-recipes/archive/refs/heads/main.zip">Скачать приложение ZIP</a><label>Восстановить базу<input id="restore-file" type="file" accept=".json,application/json"></label><p id="restore-info"></p><div id="restore-conflicts"></div><button id="restore-cancel" type="button" class="quiet">Отмена восстановления</button><button id="restore-backup" type="button" disabled>Добавить из копии</button><p>Восстановление добавляет рецепты и меню, не удаляя существующие. Рецепты и меню, которые уже есть в книге, повторно не добавляются.</p></div></section>
 <details class="mera-panel" id="integration-settings"><summary>Связь с «Мерой»</summary>

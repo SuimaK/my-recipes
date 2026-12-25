@@ -85,10 +85,11 @@ function validateBackup(data) {
     }
   }
   for (const menu of data.menus) {
-    if (!isText(menu?.name) || !Array.isArray(menu.entries) || menu.entries.some(e => !ids.has(e?.recipeId) || !Number.isInteger(e.servings) || e.servings < 1 || e.servings > 999)
+    if (!isText(menu?.name) || !Array.isArray(menu.entries) || menu.entries.some(e => (!ids.has(e?.recipeId) && !(isText(e?.name) && e.name.trim())) || !Number.isInteger(e.servings) || e.servings < 1 || e.servings > 999)
       || (menu.purchased != null && (!Array.isArray(menu.purchased) || menu.purchased.some(item => !isText(item))))) throw Error('Повреждено меню или отсутствует связанный рецепт');
   }
   for (const settings of data.settings) {
+    if (settings?.id === 'meal-planner') { PlannerModel.validate(settings); continue; }
     if (settings?.id !== 'mera' || !isText(settings.meraUrl)) throw Error('Повреждены настройки');
     settings.meraUrl = safeMeraUrl(settings.meraUrl);
   }
@@ -166,7 +167,7 @@ function restoreBackupPlan(plan) {
       const knownMenus = new Set(live.menus.map(menuFingerprint));
       const menuIds = new Set(live.menus.map(m => m.id));
       for (const {id,...source} of plan.data.menus) {
-        const menu = {...source, entries: source.entries.map(e => ({...e, recipeId:mapping.get(e.recipeId)}))};
+        const menu = {...source, entries: source.entries.map(e => ({...e, recipeId:mapping.get(e.recipeId) ?? null}))};
         const key = menuFingerprint(menu);
         if (knownMenus.has(key)) { result.menusSkipped++; continue; }
         knownMenus.add(key);
@@ -180,7 +181,11 @@ function restoreBackupPlan(plan) {
         for (const tag of plan.data.tags.filter(t => t.origin === 'seed')) tx.objectStore('tags').put(tag);
       }
       // Preserve current settings; restore into a fresh DB only.
-      for (const setting of plan.data.settings) if (!live.settings.some(s => s.id === setting.id)) tx.objectStore('settings').put(setting);
+      for (const setting of plan.data.settings) {
+        if (setting.id === 'meal-planner') {
+          tx.objectStore('settings').put(PlannerModel.merge(live.settings.find(s => s.id === setting.id), setting, mapping));
+        } else if (!live.settings.some(s => s.id === setting.id)) tx.objectStore('settings').put(setting);
+      }
     };
     tx.oncomplete = () => resolve(result); tx.onabort = () => reject(error || tx.error || Error('Восстановление отменено.'));
   });
